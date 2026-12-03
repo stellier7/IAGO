@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useScroll,
-  useTransform,
-  useReducedMotion,
-} from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   fadeUp,
   letterFromLeft,
@@ -284,14 +278,39 @@ function RotatingCountry({ paused }: { paused: boolean }) {
 
 export default function Hero() {
   const ref = useRef<HTMLElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
 
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  // Write the parallax in the scroll listener itself. useScroll parks the
+  // style update on Framer's next frame, while Lenis moves scrollY in its
+  // own frame. That one-frame gap pulls the headline backward on a slow
+  // scroll up, because the 30% lag moves opposite the page.
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    const section = ref.current;
+    const layer = layerRef.current;
+    if (!section || !layer) return;
+
+    const update = () => {
+      const height = section.offsetHeight || 1;
+      const progress = Math.min(
+        1,
+        Math.max(0, -section.getBoundingClientRect().top / height),
+      );
+      const opacity = progress >= 0.8 ? 0 : 1 - progress / 0.8;
+      layer.style.transform = `translateY(${progress * 30}%)`;
+      layer.style.opacity = String(opacity);
+    };
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      layer.style.transform = "";
+      layer.style.opacity = "";
+    };
+  }, [prefersReducedMotion]);
 
   // overflow-clip (not hidden): overflow-x:hidden computes the other axis to
   // auto, so entrance transforms turn the hero into a scrollport for ~2s.
@@ -300,8 +319,8 @@ export default function Hero() {
       ref={ref}
       className="relative z-10 min-h-screen touch-pan-y overflow-clip bg-ink text-bone"
     >
-      <motion.div
-        style={prefersReducedMotion ? {} : { y, opacity }}
+      <div
+        ref={layerRef}
         className="sticky top-0 flex min-h-screen flex-col justify-center overflow-x-clip px-6"
       >
         <div className="mx-auto w-full max-w-content overflow-x-clip">
@@ -416,7 +435,7 @@ export default function Hero() {
           <HeroButtons paused={!!prefersReducedMotion} />
           <HeroSocialLinks paused={!!prefersReducedMotion} />
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

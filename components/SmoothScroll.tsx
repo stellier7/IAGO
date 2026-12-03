@@ -25,8 +25,9 @@ export default function SmoothScroll({
 
     if (prefersReducedMotion) return;
 
+    // Lerp only. Passing `duration` as well makes Lenis ignore lerp and
+    // restart an ease-out on every wheel tick, so a slow scroll pulses.
     const instance = new Lenis({
-      duration: 0.85,
       smoothWheel: true,
       lerp: 0.1,
       wheelMultiplier: 0.9,

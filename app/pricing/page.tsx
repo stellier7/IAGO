@@ -7,10 +7,7 @@ import {
   HALLOWEEN_DISCOUNT_PERCENT,
   isHalloweenPromoActive,
 } from "@/lib/pricing/halloween-discount";
-import {
-  getPricingConfigIssue,
-  getPricingTiersOrNull,
-} from "@/lib/pricing/validate-config";
+import { getPricingTiers } from "@/lib/pricing/tiers";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -35,8 +32,7 @@ export async function generateMetadata() {
 
 export default async function PricingPage() {
   const countryCode = getCountryCodeFromHeaders();
-  const configIssue = getPricingConfigIssue();
-  const tiers = getPricingTiersOrNull();
+  const tiers = getPricingTiers();
   const halloweenPromo = isHalloweenPromoActive();
 
   if (!halloweenPromo) {
@@ -62,29 +58,11 @@ export default async function PricingPage() {
             </p>
           </div>
 
-          {configIssue ? (
-            <div className="mx-auto max-w-2xl px-6">
-              <div
-                className="rounded-2xl border border-coral/30 bg-coral/10 px-6 py-5 text-left"
-                role="alert"
-              >
-                <p className="font-medium text-coral">{configIssue.message}</p>
-                <p className="mt-2 text-sm text-ink">{configIssue.detail}</p>
-                <a
-                  href="/admin/live-catalog"
-                  className="mt-4 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-bone transition hover:bg-coral"
-                >
-                  Abrir configurador (iPad)
-                </a>
-              </div>
-            </div>
-          ) : tiers ? (
-            <PricingCards
-              tiers={tiers}
-              countryCode={countryCode}
-              halloweenPromo={false}
-            />
-          ) : null}
+          <PricingCards
+            tiers={tiers}
+            countryCode={countryCode}
+            halloweenPromo={false}
+          />
         </main>
         <Footer />
       </>
@@ -116,33 +94,11 @@ export default async function PricingPage() {
             </p>
           </div>
 
-          {configIssue ? (
-            <div className="mx-auto max-w-2xl px-6">
-              <div
-                className="rounded-2xl border border-halloween-pumpkin/40 bg-halloween-card px-6 py-5 text-left"
-                role="alert"
-              >
-                <p className="font-medium text-halloween-pumpkin">
-                  {configIssue.message}
-                </p>
-                <p className="mt-2 text-sm text-halloween-mist">
-                  {configIssue.detail}
-                </p>
-                <a
-                  href="/admin/live-catalog"
-                  className="mt-4 inline-flex rounded-full bg-halloween-pumpkin px-5 py-2.5 text-sm font-medium text-halloween-night transition hover:bg-halloween-glow"
-                >
-                  Abrir configurador (iPad)
-                </a>
-              </div>
-            </div>
-          ) : tiers ? (
-            <PricingCards
-              tiers={tiers}
-              countryCode={countryCode}
-              halloweenPromo
-            />
-          ) : null}
+          <PricingCards
+            tiers={tiers}
+            countryCode={countryCode}
+            halloweenPromo
+          />
         </div>
       </main>
       <Footer />
