@@ -28,10 +28,12 @@ export function bearerToken(authorizationHeader: string | null): string {
 export function resolveAdminLinkAccess(input: {
   adminSecret: string | undefined;
   n1coConfigured: boolean;
+  checkoutApiConfigured?: boolean;
   authorizationHeader: string | null;
 }): AdminLinkAccess {
   const secret = input.adminSecret?.trim() ?? "";
-  if (input.n1coConfigured && !secret) {
+  const liveCapable = input.n1coConfigured || input.checkoutApiConfigured === true;
+  if (liveCapable && !secret) {
     return { ok: false, status: 503, error: "admin_secret_required" };
   }
   if (secret && !safeEqual(bearerToken(input.authorizationHeader), secret)) {

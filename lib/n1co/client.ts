@@ -1,5 +1,6 @@
 import { getAccessToken } from "@/lib/n1co/get-token";
 import { n1coBaseUrl, resolveN1coEnvironment } from "@/lib/n1co/config";
+import { buildCheckoutLinkPayload, buildPaymentLinkPayload, checkoutApiBaseUrl } from "@/lib/n1co/checkout-link";
 import {
   buildPlanPayload,
   buildSubscriptionLinkPayload,
@@ -147,6 +148,123 @@ export async function createSubscriptionLink(
     throw new N1coApiError(200, "Subscription link response did not include id.");
   }
   return { id };
+}
+
+export async function createCustomSubscriptionOrder(input: {
+  name: string;
+  description: string;
+  amount: number;
+  billingCycleType: "Month" | "Year";
+  locationId: number;
+  successUrl: string;
+  cancelUrl: string;
+  termsAndConditions: string;
+  orderReference: string;
+  metadata: Array<{ name: string; value: string }>;
+}): Promise<{ subscriptionLinkId: number; order: N1coSubscriptionOrder }> {
+  const link = await createSubscriptionLink({
+    name: input.name,
+    description: input.description,
+    amount: input.amount,
+    billingCycleType: input.billingCycleType,
+    locationId: input.locationId,
+    termsAndConditions: input.termsAndConditions,
+    successUrl: input.successUrl,
+    cancelUrl: input.cancelUrl,
+  });
+  const order = await createSubscriptionLinkOrder({
+    subscriptionLinkId: link.id,
+    orderReference: input.orderReference,
+    metadata: input.metadata,
+  });
+  return { subscriptionLinkId: link.id, order };
+}
+
+export interface OneTimePaymentLink {
+  url: string;
+  orderId: string | null;
+}
+
+export async function createOneTimePaymentLink(input: {
+  orderReference: string;
+  name: string;
+  description: string;
+  amount: number;
+  successUrl: string;
+  cancelUrl: string;
+  metadata: Array<{ name: string; value: string }>;
+  locationCode?: string | null;
+}): Promise<OneTimePaymentLink> {
+  const checkoutKey = process.env.N1CO_CHECKOUT_API_KEY?.trim();
+  if (checkoutKey) {
+    return createCheckoutApiLink(checkoutKey, input);
+  }
+  const payload = await n1coFetch("/PaymentLinks", {
+    method: "POST",
+    body: buildPaymentLinkPayload({
+      name: input.name,
+      description: input.description,
+      amount: input.amount,
+      locationCode: input.locationCode,
+    }),
+  });
+  const url = asNullableString(asRecord(payload)?.url);
+  if (!url) {
+    throw new N1coApiError(200, "Payment link response did not include url.");
+  }
+  return { url, orderId: null };
+}
+
+async function createCheckoutApiLink(
+  apiKey: string,
+  input: {
+    orderReference: string;
+    name: string;
+    description: string;
+    amount: number;
+    successUrl: string;
+    cancelUrl: string;
+    metadata: Array<{ name: string; value: string }>;
+  },
+): Promise<OneTimePaymentLink> {
+  const environment = resolveN1coEnvironment(process.env.N1CO_ENVIRONMENT);
+  const response = await fetch(`${checkoutApiBaseUrl(environment)}/paymentlink/checkout`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(
+      buildCheckoutLinkPayload({
+        orderReference: input.orderReference,
+        orderName: input.name,
+        orderDescription: input.description,
+        amount: input.amount,
+        successUrl: input.successUrl,
+        cancelUrl: input.cancelUrl,
+        metadata: input.metadata,
+      }),
+    ),
+    cache: "no-store",
+  });
+  const text = await response.text();
+  if (!response.ok) {
+    throw new N1coApiError(response.status, text);
+  }
+  let payload: unknown = null;
+  try {
+    payload = text ? (JSON.parse(text) as unknown) : null;
+  } catch {
+    throw new N1coApiError(response.status, "Checkout link response was not JSON.");
+  }
+  const record = asRecord(payload);
+  const url = asNullableString(record?.paymentLinkUrl);
+  if (!url) {
+    throw new N1coApiError(response.status, "Checkout link response did not include paymentLinkUrl.");
+  }
+  const orderId = asNullableNumber(record?.orderId);
+  return { url, orderId: orderId === null ? null : String(orderId) };
 }
 
 export async function createSubscriptionLinkOrder(input: {

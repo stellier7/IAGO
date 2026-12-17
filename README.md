@@ -49,9 +49,9 @@ lib/
 
 ## Suscripciones (n1co)
 
-La tarifa única de desarrollo se cobra aparte. n1co cobra solo la suscripción
-mensual o anual, en una página hospedada (3DS y tarjeta no pasan por este
-servidor).
+La suscripción mensual o anual se cobra en n1co. `/admin/links` también puede
+armar un pago único (desarrollo o Tarjeta NFC) con `N1CO_CHECKOUT_API_KEY` o
+con `POST /PaymentLinks`. La tarjeta y el 3DS no pasan por este servidor.
 
 Sin `N1CO_CLIENT_ID` / `N1CO_CLIENT_SECRET`, `/pricing` abre el checkout
 simulado en `/checkout/preview` y `/admin/links` genera enlaces de prueba.

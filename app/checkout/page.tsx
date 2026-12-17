@@ -7,8 +7,9 @@ import {
   SETUP_FEE_NOTE,
   cycleNoun,
   firstQueryValue,
-  formatUsd,
+  formatPayPreview,
   readPlanSelection,
+  readUsdToHnlRateFromEnv,
   recurringUsd,
 } from "@/lib/pricing/amounts";
 
@@ -64,8 +65,9 @@ function CheckoutSummary({
   selection: { planKey: "basico" | "seo" | "ia"; billingCycle: "month" | "year" };
 }) {
   const plan = PLAN_AMOUNTS[selection.planKey];
-  const recurringLabel = `${formatUsd(recurringUsd(plan, selection.billingCycle))}/${cycleNoun(selection.billingCycle)}`;
-  const setupFeeLabel = formatUsd(plan.setupFeeUsd);
+  const rate = readUsdToHnlRateFromEnv();
+  const recurringLabel = `${formatPayPreview(recurringUsd(plan, selection.billingCycle), rate)} / ${cycleNoun(selection.billingCycle)}`;
+  const setupFeeLabel = formatPayPreview(plan.setupFeeUsd, rate);
 
   return (
     <div className="rounded-2xl border border-ink-line/15 bg-white p-8">
@@ -77,11 +79,11 @@ function CheckoutSummary({
       <dl className="mt-6 space-y-3 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-mute">Suscripción en n1co</dt>
-          <dd className="font-medium text-ink">{recurringLabel}</dd>
+          <dd className="max-w-[16rem] text-right font-medium text-ink">{recurringLabel}</dd>
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-mute">Desarrollo, aparte</dt>
-          <dd className="font-medium text-ink">{setupFeeLabel}</dd>
+          <dd className="max-w-[16rem] text-right font-medium text-ink">{setupFeeLabel}</dd>
         </div>
       </dl>
       <CheckoutForm

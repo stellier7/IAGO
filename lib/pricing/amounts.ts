@@ -90,12 +90,77 @@ export function isBillingCycle(value: string | null | undefined): value is Billi
   return value === "month" || value === "year";
 }
 
-export function formatUsd(amount: number): string {
+export const NFC_PRESET = {
+  title: "Tarjeta NFC iAGO",
+  amountUsd: 25,
+} as const;
+
+export const DEFAULT_USD_TO_HNL_RATE = 25.5;
+
+export function readUsdToHnlRate(raw: string | null | undefined): number {
+  const value = raw?.trim();
+  if (!value) {
+    return DEFAULT_USD_TO_HNL_RATE;
+  }
+  const rate = Number(value);
+  if (!Number.isFinite(rate) || rate <= 0) {
+    return DEFAULT_USD_TO_HNL_RATE;
+  }
+  return rate;
+}
+
+export function readUsdToHnlRateFromEnv(env: NodeJS.ProcessEnv = process.env): number {
+  return readUsdToHnlRate(env.NEXT_PUBLIC_USD_TO_HNL_RATE ?? env.USD_TO_HNL_RATE);
+}
+
+export function usdToHnl(amountUsd: number, rate = readUsdToHnlRateFromEnv()): number {
+  return Math.round(amountUsd * rate * 100) / 100;
+}
+
+export function formatHnl(amount: number): string {
+  const formatted = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+  return `L ${formatted}`;
+}
+
+export function formatUsdExact(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
+}
+
+/** Pay-screen preview. List prices on /pricing stay in USD only. */
+export function formatPayPreview(amountUsd: number, rate = readUsdToHnlRateFromEnv()): string {
+  return `~${formatUsdExact(amountUsd)} USD (aprox. ${formatHnl(usdToHnl(amountUsd, rate))} HNL)`;
+}
+
+export function formatUsd(amount: number): string {
+  const cents = Math.round(Math.abs(amount) * 100) % 100;
+  const digits = cents === 0 ? 0 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
+}
+
+export function readPositiveUsd(value: unknown): number | null {
+  const raw =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim()
+        ? Number(value.trim())
+        : Number.NaN;
+  if (!Number.isFinite(raw) || raw <= 0 || raw > 100_000) {
+    return null;
+  }
+  return Math.round(raw * 100) / 100;
 }
 
 export function recurringUsd(
@@ -188,4 +253,91 @@ export function firstQueryValue(value: string | string[] | undefined): string | 
     return value[0] ?? null;
   }
   return value ?? null;
+}
+
+export interface CheckoutPreviewView {
+  chargeKind: "recurring" | "one_time";
+  title: string;
+  amountUsd: number;
+  cycle: BillingCycle | null;
+  planKey: PlanKey | null;
+  custom: boolean;
+  setupFeeUsd: number | null;
+}
+
+export function readCheckoutPreview(query: {
+  plan?: string | null;
+  cycle?: string | null;
+  charge?: string | null;
+  title?: string | null;
+  amount?: string | null;
+  custom?: string | null;
+  note?: string | null;
+}): { ok: true; view: CheckoutPreviewView } | { ok: false; error: string } {
+  const title = query.title?.trim() || null;
+  const amountOverride = readPositiveUsd(query.amount ?? null);
+  const customFlag = query.custom === "1";
+  const oneTime = query.charge === "one_time" || query.cycle === "once";
+
+  if (oneTime) {
+    const planKey = isPlanKey(query.plan) ? query.plan : null;
+    const plan = planKey ? PLAN_AMOUNTS[planKey] : null;
+    const amountUsd = amountOverride ?? plan?.setupFeeUsd ?? null;
+    if (amountUsd === null) {
+      return { ok: false, error: "Falta el monto del pago único." };
+    }
+    return {
+      ok: true,
+      view: {
+        chargeKind: "one_time",
+        title: title ?? (plan ? `Desarrollo ${plan.displayName}` : "Pago único"),
+        amountUsd,
+        cycle: null,
+        planKey,
+        custom: customFlag,
+        setupFeeUsd: null,
+      },
+    };
+  }
+
+  const planKey = isPlanKey(query.plan) ? query.plan : null;
+  const cycle = isBillingCycle(query.cycle) ? query.cycle : null;
+  if (planKey && cycle) {
+    const plan = PLAN_AMOUNTS[planKey];
+    const catalogAmount = recurringUsd(plan, cycle);
+    const amountUsd = amountOverride ?? catalogAmount;
+    const custom = customFlag || (amountOverride !== null && amountOverride !== catalogAmount);
+    return {
+      ok: true,
+      view: {
+        chargeKind: "recurring",
+        title: title ?? plan.displayName,
+        amountUsd,
+        cycle,
+        planKey,
+        custom,
+        setupFeeUsd: query.note === "none" || custom ? null : plan.setupFeeUsd,
+      },
+    };
+  }
+
+  if (title && amountOverride !== null && cycle) {
+    return {
+      ok: true,
+      view: {
+        chargeKind: "recurring",
+        title,
+        amountUsd: amountOverride,
+        cycle,
+        planKey: null,
+        custom: true,
+        setupFeeUsd: null,
+      },
+    };
+  }
+
+  return {
+    ok: false,
+    error: "Elige un plan: Básico, SEO o Automatizado con IA.",
+  };
 }

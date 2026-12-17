@@ -9,7 +9,11 @@
  *   N1CO_CLIENT_ID=... N1CO_CLIENT_SECRET=... N1CO_LOCATION_ID=123 \
  *   N1CO_ENVIRONMENT=sandbox \
  *   N1CO_SUCCESS_URL=https://www.iagodigital.com/welcome \
+ *   N1CO_CURRENCY=USD \
  *   node scripts/setup-n1co-plans.mjs
+ *
+ * Set N1CO_CURRENCY=HNL to create the plans in lempiras. The USD list prices
+ * are converted with USD_TO_HNL_RATE or NEXT_PUBLIC_USD_TO_HNL_RATE (default 25.5).
  *
  * The one-time development fee is NOT created in n1co. It is collected manually.
  */
@@ -60,6 +64,24 @@ if (!clientId || !clientSecret) {
 }
 if (!Number.isInteger(locationId) || locationId <= 0) {
   fail("N1CO_LOCATION_ID is required (branch id from the n1co portal → Settings → Branches).");
+}
+
+const currency = (process.env.N1CO_CURRENCY || "USD").trim().toUpperCase();
+if (currency !== "USD" && currency !== "HNL") {
+  fail("N1CO_CURRENCY must be USD or HNL.");
+}
+const usdToHnlRate = Number(
+  process.env.USD_TO_HNL_RATE || process.env.NEXT_PUBLIC_USD_TO_HNL_RATE || "25.5",
+);
+if (currency === "HNL" && (!Number.isFinite(usdToHnlRate) || usdToHnlRate <= 0)) {
+  fail("Set USD_TO_HNL_RATE or NEXT_PUBLIC_USD_TO_HNL_RATE to a positive number when N1CO_CURRENCY=HNL.");
+}
+
+function chargeAmount(usd) {
+  if (currency === "USD") {
+    return usd;
+  }
+  return Math.round(usd * usdToHnlRate * 100) / 100;
 }
 
 let cachedToken = null;
@@ -137,13 +159,15 @@ const plansByName = new Map(
 );
 
 const lines = [
-  `# n1co ${environment} catalog. Development fees are collected manually and are not in n1co.`,
-  `# setup fees: ${PLANS.map((plan) => `${plan.name} $${plan.setupFeeUsd}`).join(", ")}`,
+  `# n1co ${environment} catalog in ${currency}. Development fees are collected manually and are not in n1co.`,
+  currency === "HNL" ? `# USD to HNL rate: ${usdToHnlRate}` : "# Amounts are the USD list prices.",
+  `# setup fees (USD, not sent to n1co): ${PLANS.map((plan) => `${plan.name} $${plan.setupFeeUsd}`).join(", ")}`,
 ];
 
 for (const plan of PLANS) {
   for (const cycle of ["month", "year"]) {
-    const amount = cycle === "month" ? plan.monthlyUsd : plan.annualUsd;
+    const amountUsd = cycle === "month" ? plan.monthlyUsd : plan.annualUsd;
+    const amount = chargeAmount(amountUsd);
     const cycleLabel = cycle === "month" ? "mensual" : "anual";
     const cycleType = cycle === "month" ? "Month" : "Year";
     const name = `IAGO ${plan.name} ${cycleLabel}`;

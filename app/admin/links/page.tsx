@@ -1,13 +1,14 @@
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import LinkGenerator from "@/components/admin/LinkGenerator";
-import { isAdminSecretConfigured, isN1coConfigured } from "@/lib/n1co/config";
+import { isAdminSecretConfigured, isCheckoutApiConfigured, isN1coConfigured } from "@/lib/n1co/config";
+import { readUsdToHnlRateFromEnv } from "@/lib/pricing/amounts";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Enlaces de suscripción — iAGO Digital",
-  description: "Genera un enlace de suscripción n1co para enviarlo por WhatsApp.",
+  title: "Enlaces de cobro — iAGO Digital",
+  description: "Genera enlaces de suscripción o pago único de n1co para enviarlos por WhatsApp.",
   robots: { index: false, follow: false },
 };
 
@@ -22,14 +23,16 @@ export default function AdminLinksPage() {
             Enlaces para WhatsApp
           </h1>
           <p className="mt-3 text-sm text-mute">
-            Elige el plan y el ciclo, escribe el cliente y genera un enlace de
-            suscripción. n1co cobra solo lo recurrente. El desarrollo se acuerda
-            en el mensaje, fuera del checkout.
+            Arma un enlace de suscripción, un pago único, o los dos juntos. n1co
+            no junta el desarrollo y la suscripción en un solo link, así que el
+            paquete sale como dos enlaces en un mismo mensaje de WhatsApp.
           </p>
         </div>
         <LinkGenerator
           requiresAdmin={isAdminSecretConfigured()}
-          n1coConfigured={isN1coConfigured()}
+          v3Configured={isN1coConfigured()}
+          checkoutConfigured={isCheckoutApiConfigured()}
+          usdToHnlRate={readUsdToHnlRateFromEnv()}
         />
       </main>
       <Footer />

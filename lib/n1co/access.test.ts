@@ -55,6 +55,15 @@ describe("n1co access gates", () => {
       }),
       { ok: true, mode: "live" },
     );
+    assert.deepEqual(
+      resolveAdminLinkAccess({
+        adminSecret: undefined,
+        n1coConfigured: false,
+        checkoutApiConfigured: true,
+        authorizationHeader: null,
+      }),
+      { ok: false, status: 503, error: "admin_secret_required" },
+    );
     assert.equal(cronAuthorized("Bearer cron", "cron"), true);
     assert.equal(cronAuthorized("Bearer cron", ""), false);
   });

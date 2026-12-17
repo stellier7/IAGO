@@ -2,13 +2,12 @@ import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import {
-  PLAN_AMOUNTS,
   SETUP_FEE_NOTE,
   cycleNoun,
   firstQueryValue,
-  formatUsd,
-  readPlanSelection,
-  recurringUsd,
+  formatPayPreview,
+  readCheckoutPreview,
+  readUsdToHnlRateFromEnv,
 } from "@/lib/pricing/amounts";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +24,16 @@ export default function CheckoutPreviewPage({
 }: {
   searchParams: Record<string, string | string[] | undefined>;
 }) {
-  const selection = readPlanSelection({
+  const preview = readCheckoutPreview({
     plan: firstQueryValue(searchParams.plan),
     cycle: firstQueryValue(searchParams.cycle),
+    charge: firstQueryValue(searchParams.charge),
+    title: firstQueryValue(searchParams.title),
+    amount: firstQueryValue(searchParams.amount),
+    custom: firstQueryValue(searchParams.custom),
+    note: firstQueryValue(searchParams.note),
   });
+  const usdToHnlRate = readUsdToHnlRateFromEnv();
   const name = firstQueryValue(searchParams.name);
   const email = firstQueryValue(searchParams.email);
   const ref = firstQueryValue(searchParams.ref);
@@ -38,12 +43,12 @@ export default function CheckoutPreviewPage({
       <Nav theme="solid" />
       <main className="min-h-screen bg-bone px-6 pb-24 pt-32">
         <div className="mx-auto max-w-lg">
-          {!selection.ok ? (
+          {!preview.ok ? (
             <div className="rounded-2xl border border-ink-line/15 bg-white p-8">
               <h1 className="font-display text-3xl font-bold tracking-tightest text-ink">
                 Vista previa incompleta
               </h1>
-              <p className="mt-3 text-mute">{selection.error}</p>
+              <p className="mt-3 text-mute">{preview.error}</p>
               <Link
                 href="/pricing"
                 className="mt-6 inline-flex rounded-full bg-ink px-6 py-3 text-sm font-medium text-bone"
@@ -53,8 +58,13 @@ export default function CheckoutPreviewPage({
             </div>
           ) : (
             <PreviewCard
-              planKey={selection.selection.planKey}
-              billingCycle={selection.selection.billingCycle}
+              chargeKind={preview.view.chargeKind}
+              title={preview.view.title}
+              amountUsd={preview.view.amountUsd}
+              cycle={preview.view.cycle}
+              custom={preview.view.custom}
+              setupFeeUsd={preview.view.setupFeeUsd}
+              usdToHnlRate={usdToHnlRate}
               name={name}
               email={email}
               orderReference={ref}
@@ -68,24 +78,34 @@ export default function CheckoutPreviewPage({
 }
 
 function PreviewCard({
-  planKey,
-  billingCycle,
+  chargeKind,
+  title,
+  amountUsd,
+  cycle,
+  custom,
+  setupFeeUsd,
+  usdToHnlRate,
   name,
   email,
   orderReference,
 }: {
-  planKey: "basico" | "seo" | "ia";
-  billingCycle: "month" | "year";
+  chargeKind: "recurring" | "one_time";
+  title: string;
+  amountUsd: number;
+  cycle: "month" | "year" | null;
+  custom: boolean;
+  setupFeeUsd: number | null;
+  usdToHnlRate: number;
   name: string | null;
   email: string | null;
   orderReference: string | null;
 }) {
-  const plan = PLAN_AMOUNTS[planKey];
-  const welcome = new URLSearchParams({ preview: "1" });
+  const welcome = new URLSearchParams({ preview: "1", plan: title });
   if (orderReference) {
     welcome.set("ref", orderReference);
   }
-  welcome.set("plan", plan.displayName);
+  const oneTime = chargeKind === "one_time";
+  const price = formatPayPreview(amountUsd, usdToHnlRate);
 
   return (
     <div className="rounded-2xl border border-coral/30 bg-white p-8">
@@ -96,27 +116,34 @@ function PreviewCard({
         Checkout simulado de n1co
       </h1>
       <p className="mt-4 text-sm text-mute">
-        Esta pantalla sustituye la página hospedada de n1co mientras no estén
-        configurados N1CO_CLIENT_ID y N1CO_CLIENT_SECRET. No se cobra nada y no
-        pedimos datos de tarjeta. Con las credenciales, este paso abre el
-        checkout real de n1co (3DS incluido).
+        Esta pantalla sustituye la página hospedada de n1co. No se cobra nada y
+        no pedimos datos de tarjeta.
       </p>
-      <p className="mt-3 text-sm text-mute">{SETUP_FEE_NOTE}</p>
       <dl className="mt-6 space-y-3 text-sm">
         <div className="flex justify-between gap-4">
-          <dt className="text-mute">Plan</dt>
-          <dd className="font-medium text-ink">{plan.displayName}</dd>
+          <dt className="text-mute">Tipo de cobro</dt>
+          <dd className="font-medium text-ink">{oneTime ? "Pago único" : "Suscripción recurrente"}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-mute">Suscripción recurrente</dt>
-          <dd className="font-medium text-ink">
-            {formatUsd(recurringUsd(plan, billingCycle))}/{cycleNoun(billingCycle)}
+          <dt className="text-mute">Concepto</dt>
+          <dd className="text-right font-medium text-ink">{title}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-mute">Monto</dt>
+          <dd className="max-w-[16rem] text-right font-medium text-ink">
+            {price}
+            {cycle ? ` / ${cycleNoun(cycle)}` : ""}
+            {custom ? " · precio personalizado" : ""}
           </dd>
         </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-mute">Desarrollo, se coordina aparte</dt>
-          <dd className="font-medium text-ink">{formatUsd(plan.setupFeeUsd)}</dd>
-        </div>
+        {setupFeeUsd !== null ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-mute">Desarrollo, se coordina aparte</dt>
+            <dd className="max-w-[16rem] text-right font-medium text-ink">
+              {formatPayPreview(setupFeeUsd, usdToHnlRate)}
+            </dd>
+          </div>
+        ) : null}
         {name ? (
           <div className="flex justify-between gap-4">
             <dt className="text-mute">Cliente</dt>
@@ -130,6 +157,13 @@ function PreviewCard({
           </div>
         ) : null}
       </dl>
+      <p className="mt-4 text-sm text-mute">
+        {oneTime
+          ? "Este cobro es un solo pago. No se renueva."
+          : setupFeeUsd !== null
+            ? SETUP_FEE_NOTE
+            : "Este enlace cobra solo la suscripción. El monto de arriba es el que se renovaría."}
+      </p>
       <Link
         href={`/welcome?${welcome.toString()}`}
         className="mt-8 flex w-full items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-bone transition hover:bg-coral"

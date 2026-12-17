@@ -26,6 +26,23 @@ export function isN1coConfigured(env: NodeJS.ProcessEnv = process.env): boolean 
   return Boolean(env.N1CO_CLIENT_ID?.trim() && env.N1CO_CLIENT_SECRET?.trim());
 }
 
+/** Static Bearer key for the CheckoutLink API (`POST /paymentlink/checkout`). */
+export function isCheckoutApiConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.N1CO_CHECKOUT_API_KEY?.trim());
+}
+
+export function readLocationId(env: NodeJS.ProcessEnv = process.env): number | null {
+  const raw = env.N1CO_LOCATION_ID?.trim();
+  if (!raw) {
+    return null;
+  }
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+  return id;
+}
+
 export function billingModeFromEnv(env: NodeJS.ProcessEnv = process.env): BillingMode {
   return isN1coConfigured(env) ? "live" : "preview";
 }
