@@ -18,17 +18,18 @@ export default function PrivacyPage() {
           <h1 className="font-display text-4xl font-bold tracking-tightest text-ink">
             Política de privacidad
           </h1>
-          <p className="mt-2 text-sm text-mute">Última actualización: agosto 2026</p>
+          <p className="mt-2 text-sm text-mute">Última actualización: diciembre 2026</p>
 
           <section className="mt-10 space-y-4 text-mute">
             <h2 className="font-display text-2xl font-bold text-ink">
               1. Datos que recopilamos
             </h2>
             <p>
-              Recopilamos tu nombre, email y datos de facturación cuando te
-              suscribes o nos contactas. Paddle procesa los pagos y puede
-              recopilar datos adicionales necesarios para cumplir obligaciones
-              fiscales y de prevención de fraude.
+              Recopilamos tu nombre, email y teléfono cuando inicias una
+              suscripción o nos contactas. El pago único de desarrollo se
+              coordina aparte. La suscripción recurrente la procesa n1co, que
+              recaba la tarjeta y la autenticación 3DS en su página. Nosotros no
+              recibimos ni guardamos el número completo de la tarjeta.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
@@ -45,17 +46,18 @@ export default function PrivacyPage() {
             </h2>
             <p>
               Compartimos datos con proveedores que nos ayudan a operar el
-              servicio, incluyendo Paddle (pagos), Vercel (hosting) y Supabase
-              (base de datos), bajo acuerdos de confidencialidad y procesamiento
-              de datos.
+              servicio, incluyendo n1co (suscripciones recurrentes), Vercel
+              (hosting del sitio) y el proveedor de base de datos, bajo acuerdos
+              de confidencialidad y procesamiento de datos.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
               4. Cookies y sesión
             </h2>
             <p>
-              Usamos cookies de sesión para mantener tu inicio de sesión en
-              /account. Paddle puede usar cookies propias durante el checkout.
+              No ofrecemos un portal de cliente con inicio de sesión. n1co puede
+              usar cookies propias en su checkout hospedado. El sitio puede usar
+              cookies de medición para entender visitas agregadas.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">

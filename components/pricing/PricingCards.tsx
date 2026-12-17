@@ -6,18 +6,18 @@ import type { Tier } from "@/lib/pricing/tiers";
 
 interface PricingCardsProps {
   tiers: Tier[];
-  countryCode?: string;
   halloweenPromo: boolean;
+  billingMode: "live" | "preview";
 }
 
 export default function PricingCards({
   halloweenPromo,
   tiers,
-  countryCode,
+  billingMode,
 }: PricingCardsProps) {
   if (halloweenPromo) {
-    return <HalloweenPricingCards tiers={tiers} countryCode={countryCode} />;
+    return <HalloweenPricingCards tiers={tiers} billingMode={billingMode} />;
   }
 
-  return <StandardPricingCards tiers={tiers} countryCode={countryCode} />;
+  return <StandardPricingCards tiers={tiers} billingMode={billingMode} />;
 }

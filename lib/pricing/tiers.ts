@@ -1,13 +1,21 @@
 import { HALLOWEEN_DISCOUNT_PERCENT } from "@/lib/pricing/halloween-discount";
-import { getPlanPriceIds, type PlanKey } from "@/lib/pricing/price-ids";
+import {
+  PLAN_AMOUNTS,
+  type BillingCycle,
+  type PlanKey,
+} from "@/lib/pricing/amounts";
+
+export type { BillingCycle, PlanKey };
 
 export interface Tier {
+  planKey: PlanKey;
   name: "Basico" | "SEO" | "Automatizado con IA";
   displayName: string;
   description: string;
   features: string[];
-  priceId: { month: string; year: string };
-  developmentFeePriceId: string;
+  setupFeeUsd: number;
+  monthlyUsd: number;
+  annualUsd: number;
   highlighted?: boolean;
 }
 
@@ -22,18 +30,14 @@ export interface ContactTier {
 
 const TIER_DEFINITIONS: Array<{
   planKey: PlanKey;
-  name: Tier["name"];
-  displayName: string;
   description: string;
   features: string[];
   highlighted?: boolean;
 }> = [
   {
     planKey: "basico",
-    name: "Basico",
-    displayName: "Básico",
     description:
-      "Pago único: sitio esencial. Suscripción: hosting, SSL y soporte.",
+      "Pago único de desarrollo, coordinado aparte. Suscripción n1co: hosting, SSL y soporte.",
     features: [
       "Hasta 5 páginas responsivas (pago único)",
       "Formulario de contacto (pago único)",
@@ -43,10 +47,8 @@ const TIER_DEFINITIONS: Array<{
   },
   {
     planKey: "seo",
-    name: "SEO",
-    displayName: "SEO",
     description:
-      "Pago único: sitio + setup SEO. Suscripción: hosting e informe mensual.",
+      "Pago único: sitio + setup SEO. Suscripción n1co: hosting e informe mensual.",
     features: [
       "Todo lo de Básico",
       "SEO on-page inicial + Search Console / Analytics (pago único)",
@@ -58,10 +60,8 @@ const TIER_DEFINITIONS: Array<{
   },
   {
     planKey: "ia",
-    name: "Automatizado con IA",
-    displayName: "Automatizado con IA",
     description:
-      "Pago único: sitio + SEO + flujos IA. Suscripción: hosting y operación del plan.",
+      "Pago único: sitio + SEO + flujos IA. Suscripción n1co: hosting y operación del plan.",
     features: [
       "Todo lo de SEO",
       "Chatbot con IA integrado (pago único + operación en suscripción)",
@@ -73,18 +73,17 @@ const TIER_DEFINITIONS: Array<{
 
 export function getPricingTiers(): Tier[] {
   return TIER_DEFINITIONS.map((definition) => {
-    const priceIds = getPlanPriceIds(definition.planKey);
+    const amounts = PLAN_AMOUNTS[definition.planKey];
     return {
-      name: definition.name,
-      displayName: definition.displayName,
+      planKey: definition.planKey,
+      name: amounts.name,
+      displayName: amounts.displayName,
       description: definition.description,
       features: definition.features,
+      setupFeeUsd: amounts.setupFeeUsd,
+      monthlyUsd: amounts.monthlyUsd,
+      annualUsd: amounts.annualUsd,
       highlighted: definition.highlighted,
-      priceId: {
-        month: priceIds.month,
-        year: priceIds.year,
-      },
-      developmentFeePriceId: priceIds.developmentFee,
     };
   });
 }
@@ -108,19 +107,6 @@ export const CONTACT_TIER: ContactTier = {
   contactLabel: "Contáctanos",
 };
 
-export type BillingCycle = "month" | "year";
-
-/** Temporary CTA until self-serve checkout is ready. */
-export function getSubscribeWhatsAppHref(
-  tier: Tier,
-  options?: { halloweenPromo?: boolean },
-): string {
-  const text = options?.halloweenPromo
-    ? `Quiero suscribirme al plan ${tier.displayName} con el ${HALLOWEEN_DISCOUNT_PERCENT}% de descuento de Halloween solo en el pago de desarrollo. La suscripción queda a precio de lista.`
-    : `Quiero suscribirme al ${tier.displayName}`;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-}
-
 export function getCustomPlanWhatsAppHref(halloweenPromo = false): string {
   const text = halloweenPromo
     ? `Hola IAGO, me interesa un plan a medida con el ${HALLOWEEN_DISCOUNT_PERCENT}% de descuento de Halloween solo en el desarrollo.`
@@ -128,31 +114,12 @@ export function getCustomPlanWhatsAppHref(halloweenPromo = false): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
 
-export function getPriceIdsForCycle(
-  tiers: Tier[],
+export function getCheckoutHref(
+  planKey: PlanKey,
   cycle: BillingCycle,
-): string[] {
-  return tiers.flatMap((tier) => [
-    cycle === "month" ? tier.priceId.month : tier.priceId.year,
-    tier.developmentFeePriceId,
-  ]);
-}
-
-export function getSubscriptionPriceId(
-  tier: Tier,
-  cycle: BillingCycle,
+  billingMode: "live" | "preview",
 ): string {
-  return cycle === "month" ? tier.priceId.month : tier.priceId.year;
-}
-
-export function findTierByPriceId(
-  tiers: Tier[],
-  priceId: string,
-): Tier | undefined {
-  return tiers.find(
-    (tier) =>
-      tier.priceId.month === priceId ||
-      tier.priceId.year === priceId ||
-      tier.developmentFeePriceId === priceId,
-  );
+  const params = new URLSearchParams({ plan: planKey, cycle });
+  const path = billingMode === "preview" ? "/checkout/preview" : "/checkout";
+  return `${path}?${params.toString()}`;
 }

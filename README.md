@@ -47,6 +47,25 @@ lib/
                       # scroll antes de que React hidrate
 ```
 
+## Suscripciones (n1co)
+
+La suscripción mensual o anual se cobra en n1co. `/admin/links` también puede
+armar un pago único (desarrollo o Tarjeta NFC) con `N1CO_CHECKOUT_API_KEY` o
+con `POST /PaymentLinks`. La tarjeta y el 3DS no pasan por este servidor.
+
+Sin `N1CO_CLIENT_ID` / `N1CO_CLIENT_SECRET`, `/pricing` abre el checkout
+simulado en `/checkout/preview` y `/admin/links` genera enlaces de prueba.
+Con las credenciales de sandbox o producción:
+
+```bash
+npm run n1co:setup-plans
+npm run db:migrate
+```
+
+El script imprime `N1CO_LINK_*` y `N1CO_PLAN_*`. El webhook es
+`/api/webhooks/n1co`. La reconciliación diaria es `GET /api/cron/n1co-sync`
+(header `Authorization: Bearer $CRON_SECRET`).
+
 ## Pendientes / notas
 
 - Contacto actualizado: `info@iagodigital.com` y WhatsApp
