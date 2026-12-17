@@ -7,12 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "node --experimental-strip-types --test $(find lib -name '*.test.ts' | sort)",
     "db:migrate": "node scripts/migrate-db.mjs",
-    "db:backfill": "node scripts/backfill-paddle-state.mjs"
+    "n1co:setup-plans": "node scripts/setup-n1co-plans.mjs"
   },
   "dependencies": {
-    "@paddle/paddle-js": "^1.6.4",
-    "@paddle/paddle-node-sdk": "^3.10.0",
     "framer-motion": "^11.3.19",
     "lenis": "^1.1.13",
     "next": "14.2.5",

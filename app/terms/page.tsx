@@ -18,7 +18,7 @@ export default function TermsPage() {
           <h1 className="font-display text-4xl font-bold tracking-tightest text-ink">
             Términos y condiciones
           </h1>
-          <p className="mt-2 text-sm text-mute">Última actualización: octubre 2026</p>
+          <p className="mt-2 text-sm text-mute">Última actualización: diciembre 2026</p>
 
           <section className="mt-10 space-y-4 text-ink">
             <h2 className="font-display text-2xl font-bold">1. Servicio</h2>
@@ -33,11 +33,12 @@ export default function TermsPage() {
 
             <h2 className="font-display text-2xl font-bold">2. Pagos</h2>
             <p className="text-mute">
-              Los pagos se procesan de forma segura a través de Paddle. Al
-              suscribirte, autorizas el cobro de la tarifa de desarrollo al
-              momento del checkout y los cargos recurrentes de suscripción según
-              el plan elegido. Los impuestos aplicables se calculan según tu
-              ubicación.
+              La tarifa única de desarrollo se acuerda y se cobra aparte: no
+              forma parte del checkout. La suscripción recurrente (mensual o
+              anual) se procesa en n1co. Al continuar, autorizas esos cargos
+              recurrentes según el plan elegido. n1co recaba la tarjeta y el
+              3DS; nosotros no vemos esos datos. Cambios y cancelaciones se
+              piden por WhatsApp.
             </p>
 
             <h2 className="font-display text-2xl font-bold">3. Entrega</h2>

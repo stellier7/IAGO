@@ -15,7 +15,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin/", "/account/", "/login", "/welcome"],
+        disallow: ["/admin/", "/checkout", "/welcome"],
       },
       {
         userAgent: "OAI-SearchBot",

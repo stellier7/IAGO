@@ -17,6 +17,22 @@ function buildConnectionStringFromParts(): string | null {
   return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}`;
 }
 
+export function isDatabaseConfigured(): boolean {
+  if (
+    process.env.POSTGRES_URL?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL_NON_POOLING?.trim()
+  ) {
+    return true;
+  }
+
+  return Boolean(
+    process.env.POSTGRES_HOST &&
+      process.env.POSTGRES_USER &&
+      process.env.POSTGRES_PASSWORD,
+  );
+}
+
 export function getDatabaseUrl(): string {
   const url =
     process.env.POSTGRES_URL ??
