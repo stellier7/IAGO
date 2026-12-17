@@ -18,26 +18,24 @@ export default function PrivacyPage() {
           <h1 className="font-display text-4xl font-bold tracking-tightest text-ink">
             Política de privacidad
           </h1>
-          <p className="mt-2 text-sm text-mute">Última actualización: agosto 2026</p>
+          <p className="mt-2 text-sm text-mute">Última actualización: diciembre 2026</p>
 
           <section className="mt-10 space-y-4 text-mute">
             <h2 className="font-display text-2xl font-bold text-ink">
               1. Datos que recopilamos
             </h2>
             <p>
-              Recopilamos tu nombre, email y datos de facturación cuando te
-              suscribes o nos contactas. Paddle procesa los pagos y puede
-              recopilar datos adicionales necesarios para cumplir obligaciones
-              fiscales y de prevención de fraude.
+              Recopilamos tu nombre, email y el mensaje que nos envías cuando
+              nos contactas por el sitio, email o WhatsApp.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
               2. Uso de los datos
             </h2>
             <p>
-              Usamos tus datos para prestar el servicio, gestionar tu suscripción,
-              enviarte comunicaciones sobre tu cuenta y mejorar nuestros productos.
-              No vendemos tus datos personales a terceros.
+              Usamos tus datos para responder tu consulta, prestar el servicio
+              acordado y mejorar el sitio. No vendemos tus datos personales a
+              terceros.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
@@ -45,17 +43,17 @@ export default function PrivacyPage() {
             </h2>
             <p>
               Compartimos datos con proveedores que nos ayudan a operar el
-              servicio, incluyendo Paddle (pagos), Vercel (hosting) y Supabase
-              (base de datos), bajo acuerdos de confidencialidad y procesamiento
-              de datos.
+              sitio, incluyendo Vercel (hosting) y Google Analytics (medición
+              de visitas). Si nos escribes por WhatsApp, esa conversación la
+              procesa WhatsApp.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
-              4. Cookies y sesión
+              4. Cookies
             </h2>
             <p>
-              Usamos cookies de sesión para mantener tu inicio de sesión en
-              /account. Paddle puede usar cookies propias durante el checkout.
+              Google Analytics puede usar cookies para medir visitas de forma
+              agregada.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">

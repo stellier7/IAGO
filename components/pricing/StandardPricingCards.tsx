@@ -1,116 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { initializePaddle, type Paddle } from "@paddle/paddle-js";
+import { useState } from "react";
+import { getListedPrice } from "@/lib/pricing/amounts";
 import {
   CONTACT_TIER,
+  PLAN_INQUIRY_LABEL,
   type BillingCycle,
   type Tier,
-  getPriceIdsForCycle,
   getSubscribeWhatsAppHref,
-  getSubscriptionPriceId,
 } from "@/lib/pricing/tiers";
-import { getPaddleClientConfig } from "@/lib/paddle/config";
 
 interface PricingCardsProps {
   tiers: Tier[];
   countryCode?: string;
 }
 
-type PriceMap = Record<string, string>;
-
-function buildPriceMap(
-  lineItems: Array<{ price: { id: string }; formattedTotals: { subtotal: string } }>,
-): PriceMap {
-  return Object.fromEntries(
-    lineItems.map((item) => [item.price.id, item.formattedTotals.subtotal]),
-  );
-}
-
-function PriceSkeleton({ highlighted }: { highlighted?: boolean }) {
-  return (
-    <div className="space-y-3" aria-hidden="true">
-      <div
-        className={`h-5 w-40 animate-pulse rounded ${
-          highlighted ? "bg-bone/20" : "bg-bone"
-        }`}
-      />
-      <div
-        className={`h-10 w-32 animate-pulse rounded-lg ${
-          highlighted ? "bg-bone/20" : "bg-bone"
-        }`}
-      />
-    </div>
-  );
-}
-
-export default function StandardPricingCards({ tiers, countryCode }: PricingCardsProps) {
-  const [paddle, setPaddle] = useState<Paddle>();
+export default function StandardPricingCards({
+  tiers,
+  countryCode,
+}: PricingCardsProps) {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("month");
-  const [prices, setPrices] = useState<PriceMap>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const paddleConfig = useMemo(() => getPaddleClientConfig(), []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    initializePaddle({
-      environment: paddleConfig.environment,
-      token: paddleConfig.token,
-    }).then((instance) => {
-      if (!cancelled && instance) {
-        setPaddle(instance);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [paddleConfig.environment, paddleConfig.token]);
-
-  const fetchPrices = useCallback(
-    async (cycle: BillingCycle) => {
-      if (!paddle?.PricePreview) {
-        return;
-      }
-
-      setLoading(true);
-      setError(null);
-
-      const priceIds = getPriceIdsForCycle(tiers, cycle);
-      const request: Parameters<Paddle["PricePreview"]>[0] = {
-        items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
-      };
-
-      if (countryCode) {
-        request.address = { countryCode };
-      }
-
-      try {
-        const result = await paddle.PricePreview(request);
-        setPrices(buildPriceMap(result.data.details.lineItems));
-      } catch (err) {
-        console.error("Paddle PricePreview failed:", err);
-        const detail =
-          paddleConfig.environment === "production"
-            ? "El sitio usa Paddle live pero los price IDs no coinciden con tu cuenta live. " +
-              "Crea el catálogo live, agrega PADDLE_PRICE_* en Vercel y redeploy."
-            : "Revisa NEXT_PUBLIC_PADDLE_CLIENT_TOKEN y que los price IDs existan en sandbox.";
-        setError(`No pudimos cargar los precios. ${detail}`);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [countryCode, paddle, paddleConfig.environment, tiers],
-  );
-
-  useEffect(() => {
-    if (paddle) {
-      fetchPrices(billingCycle);
-    }
-  }, [billingCycle, fetchPrices, paddle]);
 
   return (
     <div className="mx-auto max-w-content px-6">
@@ -144,21 +53,18 @@ export default function StandardPricingCards({ tiers, countryCode }: PricingCard
         )}
       </div>
 
-      {error && (
-        <p className="mb-8 text-center text-sm text-coral" role="alert">
-          {error}
-        </p>
-      )}
-
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {tiers.map((tier) => {
-          const subscriptionPriceId = getSubscriptionPriceId(
-            tier,
-            billingCycle,
+          const developmentPrice = getListedPrice(
+            tier.planKey,
+            "developmentFee",
+            countryCode,
           );
-          const developmentPrice = prices[tier.developmentFeePriceId];
-          const subscriptionPrice = prices[subscriptionPriceId];
-          const pricesReady = Boolean(developmentPrice && subscriptionPrice);
+          const subscriptionPrice = getListedPrice(
+            tier.planKey,
+            billingCycle,
+            countryCode,
+          );
           const isHighlighted = tier.highlighted;
           const subscribeHref = getSubscribeWhatsAppHref(tier);
 
@@ -193,43 +99,39 @@ export default function StandardPricingCards({ tiers, countryCode }: PricingCard
               </p>
 
               <div className="my-8 min-h-[5.5rem]">
-                {loading || !pricesReady ? (
-                  <PriceSkeleton highlighted={isHighlighted} />
-                ) : (
-                  <div className="space-y-4">
-                    <div>
-                      <p
-                        className={`text-xs font-medium uppercase tracking-wider ${
-                          isHighlighted ? "text-bone/50" : "text-mute"
-                        }`}
-                      >
-                        Desarrollo (pago único)
-                      </p>
-                      <p className="font-display text-2xl font-bold tracking-tightest">
-                        {developmentPrice}
-                      </p>
-                    </div>
-                    <div>
-                      <p
-                        className={`text-xs font-medium uppercase tracking-wider ${
-                          isHighlighted ? "text-bone/50" : "text-mute"
-                        }`}
-                      >
-                        Suscripción
-                      </p>
-                      <p className="font-display text-2xl font-bold tracking-tightest">
-                        {subscriptionPrice}
-                        <span
-                          className={`ml-1 text-sm font-normal ${
-                            isHighlighted ? "text-bone/60" : "text-mute"
-                          }`}
-                        >
-                          /{billingCycle === "month" ? "mes" : "año"}
-                        </span>
-                      </p>
-                    </div>
+                <div className="space-y-4">
+                  <div>
+                    <p
+                      className={`text-xs font-medium uppercase tracking-wider ${
+                        isHighlighted ? "text-bone/50" : "text-mute"
+                      }`}
+                    >
+                      Desarrollo (pago único)
+                    </p>
+                    <p className="font-display text-2xl font-bold tracking-tightest">
+                      {developmentPrice.formatted}
+                    </p>
                   </div>
-                )}
+                  <div>
+                    <p
+                      className={`text-xs font-medium uppercase tracking-wider ${
+                        isHighlighted ? "text-bone/50" : "text-mute"
+                      }`}
+                    >
+                      Suscripción
+                    </p>
+                    <p className="font-display text-2xl font-bold tracking-tightest">
+                      {subscriptionPrice.formatted}
+                      <span
+                        className={`ml-1 text-sm font-normal ${
+                          isHighlighted ? "text-bone/60" : "text-mute"
+                        }`}
+                      >
+                        /{billingCycle === "month" ? "mes" : "año"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <ul className="mb-8 flex-1 space-y-3">
@@ -263,7 +165,7 @@ export default function StandardPricingCards({ tiers, countryCode }: PricingCard
                     : "bg-ink text-bone hover:bg-coral"
                 }`}
               >
-                Suscribirse
+                {PLAN_INQUIRY_LABEL}
               </a>
             </article>
           );
@@ -279,7 +181,7 @@ export default function StandardPricingCards({ tiers, countryCode }: PricingCard
           </h2>
           <p className="mt-2 text-sm text-mute">{CONTACT_TIER.description}</p>
 
-          <div className="my-8 min-h-[5.5rem] flex items-center">
+          <div className="my-8 flex min-h-[5.5rem] items-center">
             <p className="font-display text-2xl font-bold tracking-tightest text-ink">
               Precio personalizado
             </p>

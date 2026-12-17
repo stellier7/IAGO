@@ -168,7 +168,7 @@ export const englishPages: EnglishPage[] = [
       {
         question: "Where are pricing details?",
         answer:
-          "Plan pricing lives on /pricing (checkout UI). For custom international scopes, contact us for a quote.",
+          "Plan pricing lives on /pricing. For custom international scopes, contact us for a quote.",
       },
     ],
     related: [

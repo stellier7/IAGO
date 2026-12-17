@@ -1,13 +1,12 @@
+import { type PlanKey } from "@/lib/pricing/amounts";
 import { HALLOWEEN_DISCOUNT_PERCENT } from "@/lib/pricing/halloween-discount";
-import { getPlanPriceIds, type PlanKey } from "@/lib/pricing/price-ids";
 
 export interface Tier {
+  planKey: PlanKey;
   name: "Basico" | "SEO" | "Automatizado con IA";
   displayName: string;
   description: string;
   features: string[];
-  priceId: { month: string; year: string };
-  developmentFeePriceId: string;
   highlighted?: boolean;
 }
 
@@ -72,24 +71,19 @@ const TIER_DEFINITIONS: Array<{
 ];
 
 export function getPricingTiers(): Tier[] {
-  return TIER_DEFINITIONS.map((definition) => {
-    const priceIds = getPlanPriceIds(definition.planKey);
-    return {
-      name: definition.name,
-      displayName: definition.displayName,
-      description: definition.description,
-      features: definition.features,
-      highlighted: definition.highlighted,
-      priceId: {
-        month: priceIds.month,
-        year: priceIds.year,
-      },
-      developmentFeePriceId: priceIds.developmentFee,
-    };
-  });
+  return TIER_DEFINITIONS.map((definition) => ({
+    planKey: definition.planKey,
+    name: definition.name,
+    displayName: definition.displayName,
+    description: definition.description,
+    features: definition.features,
+    highlighted: definition.highlighted,
+  }));
 }
 
 export const WHATSAPP_NUMBER = "50489809800";
+
+export const PLAN_INQUIRY_LABEL = "Contáctanos";
 
 export const CONTACT_TIER: ContactTier = {
   name: "A medida",
@@ -105,12 +99,11 @@ export const CONTACT_TIER: ContactTier = {
   contactHref: `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
     "Hola IAGO, me interesa un plan a medida.",
   )}`,
-  contactLabel: "Contáctanos",
+  contactLabel: PLAN_INQUIRY_LABEL,
 };
 
 export type BillingCycle = "month" | "year";
 
-/** Temporary CTA until self-serve checkout is ready. */
 export function getSubscribeWhatsAppHref(
   tier: Tier,
   options?: { halloweenPromo?: boolean },
@@ -126,33 +119,4 @@ export function getCustomPlanWhatsAppHref(halloweenPromo = false): string {
     ? `Hola IAGO, me interesa un plan a medida con el ${HALLOWEEN_DISCOUNT_PERCENT}% de descuento de Halloween solo en el desarrollo.`
     : "Hola IAGO, me interesa un plan a medida.";
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-}
-
-export function getPriceIdsForCycle(
-  tiers: Tier[],
-  cycle: BillingCycle,
-): string[] {
-  return tiers.flatMap((tier) => [
-    cycle === "month" ? tier.priceId.month : tier.priceId.year,
-    tier.developmentFeePriceId,
-  ]);
-}
-
-export function getSubscriptionPriceId(
-  tier: Tier,
-  cycle: BillingCycle,
-): string {
-  return cycle === "month" ? tier.priceId.month : tier.priceId.year;
-}
-
-export function findTierByPriceId(
-  tiers: Tier[],
-  priceId: string,
-): Tier | undefined {
-  return tiers.find(
-    (tier) =>
-      tier.priceId.month === priceId ||
-      tier.priceId.year === priceId ||
-      tier.developmentFeePriceId === priceId,
-  );
 }

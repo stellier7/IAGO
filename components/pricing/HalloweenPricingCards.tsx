@@ -1,54 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  initializePaddle,
-  type Paddle,
-  type PricePreviewResponse,
-} from "@paddle/paddle-js";
-import {
-  CONTACT_TIER,
-  type BillingCycle,
-  type Tier,
-  getPriceIdsForCycle,
-  getCustomPlanWhatsAppHref,
-  getSubscribeWhatsAppHref,
-  getSubscriptionPriceId,
-} from "@/lib/pricing/tiers";
-import { getPaddleClientConfig } from "@/lib/paddle/config";
+import { useState } from "react";
+import { getListedPrice } from "@/lib/pricing/amounts";
 import {
   HALLOWEEN_DISCOUNT_PERCENT,
   quoteDiscountedPrice,
   type DiscountQuote,
 } from "@/lib/pricing/halloween-discount";
+import {
+  CONTACT_TIER,
+  PLAN_INQUIRY_LABEL,
+  type BillingCycle,
+  type Tier,
+  getCustomPlanWhatsAppHref,
+  getSubscribeWhatsAppHref,
+} from "@/lib/pricing/tiers";
 
 interface PricingCardsProps {
   tiers: Tier[];
   countryCode?: string;
-}
-
-type PreviewLineItem = PricePreviewResponse["data"]["details"]["lineItems"][number];
-
-type PriceMap = Record<string, DiscountQuote>;
-
-function buildPriceMap(
-  lineItems: PreviewLineItem[],
-  currencyCode: string | undefined,
-  developmentFeeIds: ReadonlySet<string>,
-): PriceMap {
-  return Object.fromEntries(
-    lineItems.map((item) => {
-      const formatted = item.formattedTotals.subtotal;
-      const quote = developmentFeeIds.has(item.price.id)
-        ? quoteDiscountedPrice({
-            formatted,
-            amountMinor: item.totals?.subtotal,
-            currencyCode,
-          })
-        : { original: formatted, discounted: formatted };
-      return [item.price.id, quote];
-    }),
-  );
 }
 
 function QuotedPrice({
@@ -94,96 +64,11 @@ function QuotedPrice({
   );
 }
 
-function PriceSkeleton({ highlighted }: { highlighted?: boolean }) {
-  return (
-    <div className="space-y-3" aria-hidden="true">
-      <div
-        className={`h-5 w-40 animate-pulse rounded ${
-          highlighted ? "bg-halloween-pumpkin/30" : "bg-bone/15"
-        }`}
-      />
-      <div
-        className={`h-10 w-32 animate-pulse rounded-lg ${
-          highlighted ? "bg-halloween-pumpkin/30" : "bg-bone/15"
-        }`}
-      />
-    </div>
-  );
-}
-
-export default function HalloweenPricingCards({ tiers, countryCode }: PricingCardsProps) {
-  const [paddle, setPaddle] = useState<Paddle>();
+export default function HalloweenPricingCards({
+  tiers,
+  countryCode,
+}: PricingCardsProps) {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("month");
-  const [prices, setPrices] = useState<PriceMap>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const paddleConfig = useMemo(() => getPaddleClientConfig(), []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    initializePaddle({
-      environment: paddleConfig.environment,
-      token: paddleConfig.token,
-    }).then((instance) => {
-      if (!cancelled && instance) {
-        setPaddle(instance);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [paddleConfig.environment, paddleConfig.token]);
-
-  const fetchPrices = useCallback(
-    async (cycle: BillingCycle) => {
-      if (!paddle?.PricePreview) {
-        return;
-      }
-
-      setLoading(true);
-      setError(null);
-
-      const priceIds = getPriceIdsForCycle(tiers, cycle);
-      const request: Parameters<Paddle["PricePreview"]>[0] = {
-        items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
-      };
-
-      if (countryCode) {
-        request.address = { countryCode };
-      }
-
-      try {
-        const result = await paddle.PricePreview(request);
-        setPrices(
-          buildPriceMap(
-            result.data.details.lineItems,
-            result.data.currencyCode,
-            new Set(tiers.map((tier) => tier.developmentFeePriceId)),
-          ),
-        );
-      } catch (err) {
-        console.error("Paddle PricePreview failed:", err);
-        const detail =
-          paddleConfig.environment === "production"
-            ? "El sitio usa Paddle live pero los price IDs no coinciden con tu cuenta live. " +
-              "Crea el catálogo live, agrega PADDLE_PRICE_* en Vercel y redeploy."
-            : "Revisa NEXT_PUBLIC_PADDLE_CLIENT_TOKEN y que los price IDs existan en sandbox.";
-        setError(`No pudimos cargar los precios. ${detail}`);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [countryCode, paddle, paddleConfig.environment, tiers],
-  );
-
-  useEffect(() => {
-    if (paddle) {
-      fetchPrices(billingCycle);
-    }
-  }, [billingCycle, fetchPrices, paddle]);
 
   return (
     <div className="mx-auto max-w-content px-6">
@@ -221,20 +106,27 @@ export default function HalloweenPricingCards({ tiers, countryCode }: PricingCar
         </p>
       </div>
 
-      {error && (
-        <p className="mb-8 text-center text-sm text-halloween-glow" role="alert">
-          {error}
-        </p>
-      )}
-
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {tiers.map((tier) => {
-          const subscriptionPriceId = getSubscriptionPriceId(
-            tier,
-            billingCycle,
+          const developmentPrice = getListedPrice(
+            tier.planKey,
+            "developmentFee",
+            countryCode,
           );
-          const developmentPrice = prices[tier.developmentFeePriceId];
-          const subscriptionPrice = prices[subscriptionPriceId];
+          const subscriptionPrice = getListedPrice(
+            tier.planKey,
+            billingCycle,
+            countryCode,
+          );
+          const developmentQuote = quoteDiscountedPrice({
+            formatted: developmentPrice.formatted,
+            amountMinor: developmentPrice.amountMinor,
+            currencyCode: developmentPrice.currencyCode,
+          });
+          const subscriptionQuote: DiscountQuote = {
+            original: subscriptionPrice.formatted,
+            discounted: subscriptionPrice.formatted,
+          };
           const isHighlighted = tier.highlighted;
           const subscribeHref = getSubscribeWhatsAppHref(tier, {
             halloweenPromo: true,
@@ -268,22 +160,18 @@ export default function HalloweenPricingCards({ tiers, countryCode }: PricingCar
               </p>
 
               <div className="my-8 min-h-[8.5rem]">
-                {loading || !developmentPrice || !subscriptionPrice ? (
-                  <PriceSkeleton highlighted={isHighlighted} />
-                ) : (
-                  <div className="space-y-4">
-                    <QuotedPrice
-                      label="Desarrollo (pago único)"
-                      quote={developmentPrice}
-                      onSale
-                    />
-                    <QuotedPrice
-                      label="Suscripción"
-                      quote={subscriptionPrice}
-                      suffix={`/${billingCycle === "month" ? "mes" : "año"}`}
-                    />
-                  </div>
-                )}
+                <div className="space-y-4">
+                  <QuotedPrice
+                    label="Desarrollo (pago único)"
+                    quote={developmentQuote}
+                    onSale
+                  />
+                  <QuotedPrice
+                    label="Suscripción"
+                    quote={subscriptionQuote}
+                    suffix={`/${billingCycle === "month" ? "mes" : "año"}`}
+                  />
+                </div>
               </div>
 
               <ul className="mb-8 flex-1 space-y-3">
@@ -313,7 +201,7 @@ export default function HalloweenPricingCards({ tiers, countryCode }: PricingCar
                     : "bg-bone text-halloween-night hover:bg-halloween-pumpkin"
                 }`}
               >
-                Suscribirse
+                {PLAN_INQUIRY_LABEL}
               </a>
             </article>
           );

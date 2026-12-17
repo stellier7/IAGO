@@ -18,7 +18,7 @@ export default function RefundPage() {
           <h1 className="font-display text-4xl font-bold tracking-tightest text-ink">
             Política de reembolsos y cancelación
           </h1>
-          <p className="mt-2 text-sm text-mute">Última actualización: octubre 2026</p>
+          <p className="mt-2 text-sm text-mute">Última actualización: diciembre 2026</p>
 
           <section className="mt-10 space-y-4 text-mute">
             <h2 className="font-display text-2xl font-bold text-ink">
@@ -38,11 +38,10 @@ export default function RefundPage() {
             </h2>
             <p>
               La suscripción de hosting se cobra según el ciclo elegido (mensual
-              o anual), desde el primer periodo. Puedes cancelar en cualquier
-              momento desde el portal de cliente de Paddle (enlace en /account)
-              para evitar cargos futuros. La cancelación surte efecto al final
-              del periodo de facturación vigente, salvo indicación contraria en
-              Paddle.
+              o anual), desde el primer periodo. Puedes pedir la cancelación en
+              cualquier momento por email o WhatsApp para evitar cargos futuros.
+              La cancelación surte efecto al final del periodo de facturación
+              vigente.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
@@ -58,12 +57,7 @@ export default function RefundPage() {
               4. Cómo cancelar
             </h2>
             <p>
-              Inicia sesión en{" "}
-              <a href="/account" className="text-coral underline">
-                /account
-              </a>
-              , abre el portal de Paddle y gestiona tu suscripción. También
-              puedes escribirnos a{" "}
+              Escríbenos a{" "}
               <a
                 href="mailto:info@iagodigital.com"
                 className="text-coral underline"
@@ -78,8 +72,8 @@ export default function RefundPage() {
                 rel="noopener noreferrer"
               >
                 WhatsApp
-              </a>
-              .
+              </a>{" "}
+              para cancelar o pedir un reembolso.
             </p>
 
             <h2 className="font-display text-2xl font-bold text-ink">
